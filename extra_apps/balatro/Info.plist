@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>	<string>org.nanoapps.balatro</string>
+	<key>CFBundleName</key>		<string>Balatro</string>
+	<key>CFBundleExecutable</key>
+	<string>balatro</string>
+	<key>HBAppKind</key>			<integer>1</integer>
+	<key>HBIconGlyph</key>		<string>diamond</string>
+	<key>HBIconColor</key>		<string>#1d6b52</string>
+</dict>
+</plist>

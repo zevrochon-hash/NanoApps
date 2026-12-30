@@ -96,7 +96,7 @@ CIRC_X1, CIRC_Y1 = CIRC_X0 + CIRC_W, CIRC_Y0 + CIRC_H
 
 
 def app_path(name):
-    for tree in ('apps', 'harnesses', 'ports'):
+    for tree in ('extra_apps', 'apps', 'harnesses', 'ports'):
         folder = ROOT / tree / name
         if (folder / 'Info.plist').is_file():
             return folder
@@ -308,8 +308,17 @@ def main(apps, out=None):
 
     # discover apps with a built relocatable blob (.hbapp)
     if not apps:
-        apps = sorted(d.name for d in (ROOT / "apps").iterdir()
-                      if (d / "build" / f"{d.name}.hbapp").exists())
+        seen, found = set(), []
+        for tree in ("extra_apps", "apps"):
+            root = ROOT / tree
+            if not root.is_dir():
+                continue
+            for d in sorted(root.iterdir()):
+                if (d.name not in seen
+                        and (d / "build" / f"{d.name}.hbapp").exists()):
+                    seen.add(d.name)
+                    found.append(d.name)
+        apps = sorted(found)
     # keep only real surface apps (exclude the resident etc.)
     apps = [a for a in apps if (app_path(a) / "build" / f"{a}.hbapp").exists()
             and a != "silver_resident"]

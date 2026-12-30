@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>	<string>org.nanoapps.tinytower</string>
+	<key>CFBundleName</key>		<string>Tiny Tower</string>
+	<key>CFBundleExecutable</key>
+	<string>tinytower</string>
+	<key>HBAppKind</key>			<integer>1</integer>
+	<key>HBIconGlyph</key>		<string>building</string>
+	<key>HBIconColor</key>		<string>#3a7bd5</string>
+</dict>
+</plist>

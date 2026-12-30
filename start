@@ -777,10 +777,10 @@ def detect_transport(args, need_device=True):
 
 # ------------------------------------------------------------------ targets ---
 def resolve_target(name):
-    for tree in ("apps", "system", "harnesses", "ports"):
+    for tree in ("extra_apps", "apps", "system", "harnesses", "ports"):
         if (ROOT / tree / name).is_dir():
             return f"{tree}/{name}"
-    sys.exit(f"no such target: {name} (apps/ system/ harnesses/ ports/)")
+    sys.exit(f"no such target: {name} (extra_apps/ apps/ system/ harnesses/ ports/)")
 
 
 # ----------------------------------------------------------------- commands ---
@@ -793,10 +793,22 @@ NONAPPS = ("silver_resident",)
 APP_TEMPLATES = {"lvgl": "clock", "gl": "opengl", "raw": "paint"}
 
 
+APP_TREES = ("extra_apps", "apps")
+
+
 def _app_dirs():
-    """Every packaged surface app (apps/ dir with a Makefile, minus the resident)."""
-    return [d.name for d in sorted((ROOT / "apps").iterdir())
-            if (d / "Makefile").is_file() and d.name not in NONAPPS]
+    """Every packaged surface app (extra_apps/ and apps/ dirs with a Makefile)."""
+    seen, found = set(), []
+    for tree in APP_TREES:
+        root = ROOT / tree
+        if not root.is_dir():
+            continue
+        for d in sorted(root.iterdir()):
+            if ((d / "Makefile").is_file() and d.name not in NONAPPS
+                    and d.name not in seen):
+                seen.add(d.name)
+                found.append(d.name)
+    return sorted(found)
 
 
 def cmd_new(args):
@@ -806,9 +818,10 @@ def cmd_new(args):
     name = (args.name or "").strip().lower()
     if not name or name[0].isdigit() or not all(c.islower() or c.isdigit() or c == "_" for c in name):
         sys.exit("app name must be lowercase letters/digits/underscore and not start with a digit")
-    dst = ROOT / "apps" / name
-    if dst.exists():
-        sys.exit(f"apps/{name} already exists")
+    for tree in APP_TREES:
+        if (ROOT / tree / name).exists():
+            sys.exit(f"{tree}/{name} already exists")
+    dst = ROOT / "extra_apps" / name
 
     tmpl = getattr(args, "frm", None) or APP_TEMPLATES.get(args.kind)
     src = ROOT / "apps" / tmpl
@@ -839,10 +852,10 @@ def cmd_new(args):
     pl = pl.replace(f">{old['CFBundleExecutable']}<", f">{name}<")
     (dst / "Info.plist").write_text(pl)
 
-    print(f"created apps/{name}  (kind: {args.kind}, cloned from {tmpl})")
-    print(f"  apps/{name}/{name}.c        — your code (a copy of {tmpl}.c; edit freely)")
-    print(f"  apps/{name}/Makefile        — APP_NAME={name}")
-    print(f"  apps/{name}/Info.plist      — org.nanoapps.{name} / \"{display}\"")
+    print(f"created extra_apps/{name}  (kind: {args.kind}, cloned from {tmpl})")
+    print(f"  extra_apps/{name}/{name}.c        — your code (a copy of {tmpl}.c; edit freely)")
+    print(f"  extra_apps/{name}/Makefile        — APP_NAME={name}")
+    print(f"  extra_apps/{name}/Info.plist      — org.nanoapps.{name} / \"{display}\"")
     print("\nnext:")
     print(f"  ./start build {name}        # compile it")
     print(f"  ./start install {name}      # install it to the home screen, then tap its icon")
@@ -856,8 +869,11 @@ def cmd_build(args):
         # both trees, sequential so the first LVGL build warms liblvgl.a before the
         # rest reuse it (parallel would race on the archive output).
         rels = []
-        for tree in ("apps", "harnesses"):
-            for d in sorted((ROOT / tree).iterdir()):
+        for tree in ("extra_apps", "apps", "harnesses"):
+            root = ROOT / tree
+            if not root.is_dir():
+                continue
+            for d in sorted(root.iterdir()):
                 if (d / "Makefile").is_file():
                     rels.append(f"{tree}/{d.name}")
     print(f"==> building {len(rels)} target(s)")
@@ -926,11 +942,11 @@ def _push_run(tr, name):
     eject so taps reach the home screen. Drives sg_raw over the transport — no repo
     on the iPod.s Linux computer required."""
     rel = None
-    for t in ("apps", "system", "harnesses", "wip"):
+    for t in ("extra_apps", "apps", "system", "harnesses", "wip"):
         if (ROOT / t / name).is_dir():
             rel = f"{t}/{name}"; break
     if not rel:
-        sys.exit(f"no such target: {name} (apps/ system/ harnesses/ wip/)")
+        sys.exit(f"no such target: {name} (extra_apps/ apps/ system/ harnesses/ wip/)")
     print(f"==> build {name}")
     subprocess.run(["make", "-s", "-C", str(ROOT / rel)], check=True)
     binp = ROOT / rel / "build" / f"{name}.bin"
@@ -1601,8 +1617,7 @@ def pick_target(apps=True, harnesses=True):
     are fixed-VA .bin probes that are SCSI-exec'd once."""
     app_list, harn = [], []
     if apps:
-        app_list = [d.name for d in sorted((ROOT / "apps").iterdir())
-                    if (d / "Makefile").is_file() and d.name not in NONAPPS]
+        app_list = _app_dirs()
     if harnesses:
         harn = [d.name for d in sorted((ROOT / "harnesses").iterdir())
                 if (d / "Makefile").is_file() and not (d / "Info.plist").exists()]
