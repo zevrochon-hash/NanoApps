@@ -93,15 +93,28 @@ static void sfx_advance(float dt)
     }
 }
 
+/* Bump this when the WAV data in sfx_data.h changes, so on-device
+   copies of the old effects get replaced. */
+#define SFX_PACK_VERSION 2u
+
 static void sfx_init(void)
 {
     hb_fs_mkdir(DATA_DIR);
+    uint32_t ver = 0;
+    if (hb_fs_read(DATA_DIR "/sfx.ver", &ver, (uint32_t)sizeof ver) == (uint32_t)sizeof ver &&
+        ver == SFX_PACK_VERSION) {
+        s_sfx_ok = 1;
+        return;
+    }
     s_sfx_ok = 1;
     for (int i = 0; i < SFX_COUNT; i++) {
         char path[56];
         sfx_path(SFX[i].name, path, (int)sizeof path);
-        if (hb_fs_size(path) == SFX[i].bytes) continue;
         if (!hb_fs_write(path, SFX[i].wav, SFX[i].bytes)) s_sfx_ok = 0;
+    }
+    if (s_sfx_ok) {
+        uint32_t v = SFX_PACK_VERSION;
+        (void)hb_fs_write(DATA_DIR "/sfx.ver", &v, (uint32_t)sizeof v);
     }
 }
 
